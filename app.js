@@ -7,43 +7,45 @@ const CEPAS_AR = [
   "Pedro Giménez", "Criolla"
 ];
 
-const ENOF_POR_ESTILO = {
+const ENOF_SELECTS = {
   tinto: [
-    ["limpidez", "Limpidez (Limpio/Brillante/Turbio)"],
-    ["color_tinto", "Tonalidad (Violáceo/Rubí/Granate/Teja)"],
-    ["lagrimas", "Lágrimas (Escasas/Medias/Abundantes)"],
-    ["aromas_tinto", "Aromas (Fruta roja/negra, floral, especias, crianza)"],
-    ["taninos", "Taninos y calidad (Bajos/Medios/Altos, sedoso/firme)"],
-    ["guarda", "Guarda (Joven/Media/Larga)"]
+    ["limpidez", "Limpidez", ["Limpio", "Brillante", "Turbio"]],
+    ["color_tinto", "Tonalidad", ["Violáceo", "Rubí", "Granate / Rubí oscuro", "Teja / Caoba"]],
+    ["evolucion", "Evolución", ["Joven", "Evolucionado"]],
+    ["lagrimas", "Lágrimas", ["Escasas", "Medias", "Abundantes"]],
+    ["aromas_tinto", "Aromas", ["Fruta roja", "Fruta negra", "Floral", "Herbáceo / Especiado", "Crianza / Terciarios"]],
+    ["taninos", "Taninos / Calidad", ["Bajos / Sedosos", "Medios / Maduros", "Altos / Firmes", "Verde / Agresivo"]],
+    ["guarda", "Guarda", ["Joven", "Media", "Larga"]]
   ],
   blanco: [
-    ["limpidez", "Limpidez (Limpio/Brillante/Turbio)"],
-    ["color_blanco", "Tonalidad (Verdoso/Limón/Dorado/Ámbar)"],
-    ["lagrimas", "Lágrimas (Escasas/Medias/Abundantes)"],
-    ["aromas_blanco", "Aromas (Cítrico, fruta blanca, tropical, lías)"],
-    ["acidez", "Acidez y cuerpo (Fresco/Untuoso/Estructurado)"],
-    ["guarda", "Guarda (Joven/Media/Larga)"]
+    ["limpidez", "Limpidez", ["Limpio", "Brillante", "Turbio"]],
+    ["color_blanco", "Tonalidad", ["Verdoso", "Limón / Pajizo", "Dorado", "Ámbar"]],
+    ["evolucion", "Evolución", ["Joven", "Evolucionado"]],
+    ["lagrimas", "Lágrimas", ["Escasas", "Medias", "Abundantes"]],
+    ["aromas_blanco", "Aromas", ["Cítrico", "Fruta blanca", "Tropical", "Floral / Herbáceo", "Lías / Crianza"]],
+    ["acidez", "Acidez / Cuerpo", ["Fresco / Ligero", "Equilibrado / Medio", "Untuoso / Estructurado"]],
+    ["guarda", "Guarda", ["Joven", "Media", "Larga"]]
   ],
   espumoso: [
-    ["metodo", "Método (Tradicional/Charmat/Ancestral)"],
-    ["dosaje", "Dosaje (Nature/Extra Brut/Brut/Demi Sec)"],
-    ["perlage", "Perlage (Espuma, corona, burbuja, rosario)"],
-    ["aromas_esp", "Aromas (Levadura, brioche, frutos secos)"]
+    ["metodo", "Método", ["Tradicional / Champenoise", "Charmat", "Ancestral / Pet Nat"]],
+    ["dosaje", "Dosaje", ["Nature", "Extra Brut", "Brut", "Demi Sec"]],
+    ["perlage", "Perlage / Corona", ["Burbuja fina y persistente", "Media / Regular", "Gruesa / Irregular"]],
+    ["aromas_esp", "Aromas", ["Frutal", "Levadura / Brioche", "Frutos secos / Tostados"]]
   ],
   rosado: [
-    ["color_rosado", "Tonalidad (Piel de cebolla/Salmón/Frambuesa)"],
-    ["acidez", "Acidez y frescura"],
-    ["aromas_rosado", "Aromas (Frutilla, pomelo, flores)"]
+    ["color_rosado", "Tonalidad", ["Piel de cebolla", "Salmón", "Frambuesa"]],
+    ["acidez", "Acidez", ["Baja", "Media", "Alta"]],
+    ["aromas_rosado", "Aromas", ["Frutilla / Cereza", "Cítrico", "Floral"]]
   ],
   naranjo: [
-    ["maceracion", "Maceración con pieles (días / ánfora)"],
-    ["textura_tanica", "Textura / astringencia en boca"],
-    ["aromas_naranjo", "Aromas (Cáscara naranja, té, frutos secos)"]
+    ["maceracion", "Maceración con pieles", ["Corta", "Media", "Larga / Ánfora"]],
+    ["textura_tanica", "Textura tánica", ["Suave", "Media", "Astringente / Firme"]],
+    ["aromas_naranjo", "Aromas", ["Cáscara naranja", "Té / Especias", "Frutos secos"]]
   ],
   fortificado: [
-    ["estilo_fort", "Estilo (Jerez/Oporto/Vermut/Mistela)"],
-    ["dulzor", "Dulzor y alcohol percibido"],
-    ["crianza_oxid", "Crianza (Solera / oxidativa)"]
+    ["estilo_fort", "Estilo", ["Jerez", "Oporto", "Vermut", "Mistela"]],
+    ["dulzor", "Dulzor", ["Seco", "Semiseco", "Dulce"]],
+    ["crianza_oxid", "Crianza", ["Oxidativa / Solera", "Biológica", "Reserva"]]
   ]
 };
 
@@ -57,7 +59,8 @@ const chipsBox = document.getElementById("cepas-chips");
 const enofBox = document.getElementById("enof-campos");
 const fotoInput = document.getElementById("input-foto");
 const secVista = document.getElementById("sec-vista");
-const favGrid = document.getElementById("fav-grid");
+const dlg = document.getElementById("dlg-detalle");
+const dlgContenido = document.getElementById("dlg-contenido");
 
 let cepasSeleccionadas = new Set();
 let fotoComprimida = "";
@@ -68,6 +71,15 @@ userInput.addEventListener("change", () => localStorage.setItem(USER_KEY, userIn
 
 function leer() { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
 function guardar(items) { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+
+function copasTexto(val) {
+  if (val === null || val === undefined || val === "") return "";
+  const n = Number(val);
+  if (Number.isNaN(n)) return "";
+  const enteras = Math.floor(n);
+  const media = n % 1 >= 0.5 ? "½" : "";
+  return `${"🍷".repeat(enteras)}${media} (${n}/5)`;
+}
 
 function comprimirImagen(file, maxW = 800, quality = 0.72) {
   return new Promise((resolve) => {
@@ -108,10 +120,14 @@ function renderChips() {
 
 function renderEnof() {
   const estilo = form.tipo_vino.value;
-  const campos = ENOF_POR_ESTILO[estilo] || [];
-  enofBox.innerHTML = campos.map(([k, label]) =>
-    `<label>${label}<input name="enof_${k}" /></label>`
-  ).join("");
+  const defs = ENOF_SELECTS[estilo] || [];
+  enofBox.innerHTML = defs.map(([k, label, opts]) => `
+    <label>${label}
+      <select name="enof_${k}">
+        <option value="">— Sin seleccionar —</option>
+        ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
+      </select>
+    </label>`).join("");
 }
 
 function syncBloques() {
@@ -130,7 +146,7 @@ form.addEventListener("submit", (e) => {
   const usuario = (userInput.value || "Guido").trim();
   const estilo = fd.get("tipo_vino");
   const ficha_enof = {};
-  (ENOF_POR_ESTILO[estilo] || []).forEach(([k]) => {
+  (ENOF_SELECTS[estilo] || []).forEach(([k]) => {
     const val = (fd.get(`enof_${k}`) || "").trim();
     if (val) ficha_enof[k] = val;
   });
@@ -150,11 +166,14 @@ form.addEventListener("submit", (e) => {
     cepas_extra: (fd.get("cepas_extra") || "").trim(),
     etiqueta: (fd.get("etiqueta") || "").trim(),
     bodega: (fd.get("bodega") || "").trim(),
+    enologo: (fd.get("enologo") || "").trim(),
+    origen: (fd.get("origen") || "").trim(),
     anada: fd.get("anada") ? Number(fd.get("anada")) : null,
     lugar: (fd.get("lugar") || "").trim(),
     recomendado_por: (fd.get("recomendado_por") || "").trim(),
     visto_en: (fd.get("visto_en") || "").trim(),
     tags_rapidas: String(fd.get("tags_rapidas") || "").split(",").map((s) => s.trim()).filter(Boolean),
+    calificacion_copas: fd.get("calificacion_copas") ? Number(fd.get("calificacion_copas")) : null,
     maridaje_con: (fd.get("maridaje_con") || "").trim(),
     maridaje_puntaje: fd.get("maridaje_puntaje") ? Number(fd.get("maridaje_puntaje")) : null,
     nota_flash: (fd.get("nota_flash") || "").trim(),
@@ -175,38 +194,84 @@ form.addEventListener("submit", (e) => {
   render();
 });
 
-function promoverACatado(id) {
-  const items = leer().map((r) => r.id === id ? { ...r, estado: "catado", cantidad_cava: 0 } : r);
+window.cambiarEstado = function (id, nuevoEstado) {
+  const usuario = (userInput.value || "Guido").trim();
+  const items = leer().map((r) => {
+    if (r.id !== id) return r;
+    return {
+      ...r,
+      estado: nuevoEstado,
+      cava_dueno: nuevoEstado === "cava" ? (r.cava_dueno || usuario) : r.cava_dueno
+    };
+  });
   guardar(items);
   render();
-}
+};
 
-function toggleFav(id) {
-  const items = leer().map((r) => r.id === id ? { ...r, favorito: !r.favorito } : r);
-  guardar(items);
+window.toggleFav = function (id) {
+  guardar(leer().map((r) => r.id === id ? { ...r, favorito: !r.favorito } : r));
   render();
-}
+};
 
-function borrar(id) {
+window.borrar = function (id) {
   guardar(leer().filter((r) => r.id !== id));
   render();
+};
+
+window.verDetalle = function (id) {
+  const r = leer().find((x) => x.id === id);
+  if (!r) return;
+  const enofEntries = Object.entries(r.ficha_enof || {});
+  dlgContenido.innerHTML = `
+    <h2 style="margin:0 0 8px">${r.etiqueta || "Sin etiqueta"}</h2>
+    ${r.foto_data ? `<img src="${r.foto_data}" style="max-height:220px;border-radius:8px;display:block;margin-bottom:10px" />` : ""}
+    <div class="kv">
+      <strong>Estado:</strong><span>${r.estado}</span>
+      <strong>Estilo:</strong><span>${r.tipo_vino}${r.es_blend ? " (blend)" : ""}</span>
+      <strong>Bodega:</strong><span>${r.bodega || "—"}</span>
+      <strong>Enólogo/a:</strong><span>${r.enologo || "—"}</span>
+      <strong>Origen:</strong><span>${r.origen || "—"}</span>
+      <strong>Añada:</strong><span>${r.anada || "—"}</span>
+      <strong>Cepas:</strong><span>${[...(r.cepas || []), r.cepas_extra].filter(Boolean).join(", ") || "—"}</span>
+      <strong>Lugar:</strong><span>${r.lugar || "—"}</span>
+      <strong>Calificación:</strong><span>${copasTexto(r.calificacion_copas) || "—"}</span>
+      <strong>Maridaje:</strong><span>${r.maridaje_con || "—"}${r.maridaje_puntaje ? ` (${r.maridaje_puntaje}/10)` : ""}</span>
+      <strong>Cava de:</strong><span>${r.cava_dueno || "—"}</span>
+      <strong>Nota:</strong><span>${r.nota_flash || "—"}</span>
+    </div>
+    <strong>Ficha ENOF:</strong>
+    <ul>${enofEntries.length ? enofEntries.map(([k, v]) => `<li>${k}: ${v}</li>`).join("") : "<li>Sin datos ENOF</li>"}</ul>
+  `;
+  dlg.showModal();
+};
+
+document.getElementById("dlg-cerrar").addEventListener("click", () => dlg.close());
+
+function etiquetaEstado(r) {
+  if (r.estado === "wishlist") return "Pendiente";
+  if (r.estado === "cava") return `Cava (${r.cava_dueno || "user"})`;
+  return "Catado";
 }
 
 function cardPoster(r) {
   const img = r.foto_data
     ? `<img src="${r.foto_data}" alt="${r.etiqueta}" />`
     : `<div class="poster-placeholder">${r.etiqueta || "Sin etiqueta"}<br>${r.bodega || ""}</div>`;
-  const estadoLabel = r.estado === "cava" ? `Cava (${r.cava_dueno || "user"})` : r.estado;
   return `
     <article class="poster-card">
       ${img}
       <div class="poster-body">
         <strong>${r.etiqueta || "Sin etiqueta"}</strong>
-        <span class="badge">${estadoLabel} · ${r.tipo_vino}${r.es_blend ? " blend" : ""}</span>
-        <span>${r.maridaje_puntaje ? `★ ${r.maridaje_puntaje}/10` : (r.lugar || "")}</span>
+        <span class="badge">${etiquetaEstado(r)} · ${r.tipo_vino}</span>
+        ${r.calificacion_copas ? `<span class="copas">${copasTexto(r.calificacion_copas)}</span>` : ""}
         <div class="actions">
+          <button type="button" class="sec" onclick="verDetalle('${r.id}')">Ver</button>
           <button type="button" onclick="toggleFav('${r.id}')">${r.favorito ? "★" : "☆"}</button>
-          ${r.estado !== "catado" ? `<button type="button" onclick="promoverACatado('${r.id}')">A catado</button>` : ""}
+          <select aria-label="Estado" onchange="cambiarEstado('${r.id}', this.value)">
+            <option value="wishlist" ${r.estado === "wishlist" ? "selected" : ""}>Pendiente</option>
+            <option value="cava" ${r.estado === "cava" ? "selected" : ""}>Cava</option>
+            <option value="catado" ${r.estado === "catado" ? "selected" : ""}>Catado</option>
+          </select>
           <button type="button" class="danger" onclick="borrar('${r.id}')">Borrar</button>
         </div>
       </div>
@@ -215,15 +280,12 @@ function cardPoster(r) {
 
 function render() {
   const items = leer();
-  const favs = items.filter((r) => r.favorito);
-  favGrid.innerHTML = favs.length ? favs.map(cardPoster).join("") : "<small>Marcá vinos con ★ para verlos acá.</small>";
+  let filtrados = items;
+  if (tabActual === "favoritos") filtrados = items.filter((r) => r.favorito);
+  if (tabActual === "cava") filtrados = items.filter((r) => r.estado === "cava");
+  if (tabActual === "wishlist") filtrados = items.filter((r) => r.estado === "wishlist");
 
-  if (tabActual === "posters") {
-    secVista.innerHTML = `<div class="poster-grid">${items.map(cardPoster).join("") || "<p>Sin registros.</p>"}</div>`;
-  } else if (tabActual === "cava" || tabActual === "wishlist") {
-    const filtrados = items.filter((r) => r.estado === tabActual);
-    secVista.innerHTML = `<div class="poster-grid">${filtrados.map(cardPoster).join("") || "<p>Nada en esta lista.</p>"}</div>`;
-  } else {
+  if (tabActual === "diary") {
     const porMes = {};
     items.forEach((r) => {
       const mes = (r.fecha_registro || "").slice(0, 7) || "Sin fecha";
@@ -242,14 +304,20 @@ function render() {
                 ${thumb}
                 <div>
                   <div><strong>${r.etiqueta || "Sin etiqueta"}</strong> ${r.favorito ? "★" : ""}</div>
-                  <small>${r.tipo_vino} · ${r.estado} · ${r.maridaje_con || r.lugar || ""}</small>
+                  <small>${r.tipo_vino} · ${etiquetaEstado(r)} · ${r.origen || r.lugar || ""}</small>
                 </div>
               </div>
-              <div>${r.maridaje_puntaje ? `${r.maridaje_puntaje}/10` : ""}</div>
+              <div style="text-align:right">
+                <div class="copas">${copasTexto(r.calificacion_copas)}</div>
+                <button type="button" class="sec" style="padding:4px 7px;font-size:0.75rem" onclick="verDetalle('${r.id}')">Ver</button>
+              </div>
             </div>`;
         }).join("")}
-      </div>`).join("");
+      </div>`).join("") || "<p>Sin registros.</p>";
+    return;
   }
+
+  secVista.innerHTML = `<div class="poster-grid">${filtrados.map(cardPoster).join("") || "<p>Sin registros en esta sección.</p>"}</div>`;
 }
 
 document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
@@ -258,6 +326,23 @@ document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
     document.querySelectorAll(".tab[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
     render();
   });
+});
+
+document.getElementById("input-import-json").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const entrantes = JSON.parse(await file.text());
+    if (!Array.isArray(entrantes)) throw new Error("El JSON debe ser un array");
+    const mapa = new Map(leer().map((r) => [r.id, r]));
+    entrantes.forEach((r) => { if (r && r.id) mapa.set(r.id, r); });
+    guardar([...mapa.values()]);
+    render();
+    alert(`Importados/actualizados ${entrantes.length} registros.`);
+  } catch (err) {
+    alert(`Error al importar: ${err.message}`);
+  }
+  e.target.value = "";
 });
 
 function descargar(nombre, contenido, tipo) {
@@ -280,9 +365,9 @@ document.getElementById("btn-export-md").addEventListener("click", () => {
     `cava_dueno: "${r.cava_dueno || ""}"`,
     `favorito: ${r.favorito}`,
     `tipo_vino: "${r.tipo_vino}"`,
-    `es_blend: ${r.es_blend}`,
-    `cepas: [${r.cepas.map((c) => `"${c}"`).join(", ")}]`,
-    `etiqueta: "${r.etiqueta.replace(/"/g, '\\"')}"`,
+    `enologo: "${(r.enologo || "").replace(/"/g, '\\"')}"`,
+    `origen: "${(r.origen || "").replace(/"/g, '\\"')}"`,
+    `calificacion_copas: ${r.calificacion_copas ?? "null"}`,
     `maridaje_puntaje: ${r.maridaje_puntaje ?? "null"}`,
     "---",
     r.nota_flash || ""
