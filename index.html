@@ -10,7 +10,10 @@
 <body>
   <main class="app">
     <div class="topbar">
-      <h1>Cata &amp; Memoria</h1>
+      <div class="brand">
+        <img src="./logo.png" alt="Logo Cata y Memoria" onerror="this.style.display='none'" />
+        <h1>Cata &amp; Memoria</h1>
+      </div>
       <label class="row-inline" style="margin:0">
         Usuario cava
         <input id="usuario-cava" value="Guido" style="width:110px;padding:6px 8px" />
@@ -18,6 +21,8 @@
     </div>
 
     <form id="form-cata">
+      <div id="edit-banner" class="edit-banner" style="display:none"></div>
+
       <div class="grid-2">
         <label>Estado
           <select name="estado">
@@ -73,9 +78,16 @@
       <div id="cepas-chips" class="cepas-box"></div>
       <input name="cepas_extra" placeholder="Otras cepas o % (ej. Malbec 70%, Cab. Franc 30%)" />
 
-      <label>Foto de etiqueta (comprimida al guardar)
-        <input id="input-foto" type="file" accept="image/*" capture="environment" />
-      </label>
+      <div class="grid-2">
+        <label>Foto etiqueta delantera (cámara / archivo)
+          <input id="input-foto-frente" type="file" accept="image/*" capture="environment" />
+          <small id="estado-foto-frente"></small>
+        </label>
+        <label>Foto etiqueta trasera / contraetiqueta
+          <input id="input-foto-dorso" type="file" accept="image/*" capture="environment" />
+          <small id="estado-foto-dorso"></small>
+        </label>
+      </div>
 
       <div id="bloque-wishlist">
         <div class="grid-2">
@@ -121,7 +133,8 @@
           <input type="checkbox" name="favorito" />
           <span>Favorito (★)</span>
         </label>
-        <button type="submit">Guardar registro</button>
+        <button type="submit" id="btn-guardar">Guardar registro</button>
+        <button type="button" class="sec" id="btn-cancelar-edicion" style="display:none">Cancelar edición</button>
       </div>
     </form>
 
@@ -145,6 +158,7 @@
   <dialog id="dlg-detalle">
     <div id="dlg-contenido"></div>
     <div class="actions" style="margin-top:12px">
+      <button type="button" id="dlg-editar">Editar</button>
       <button type="button" class="sec" id="dlg-cerrar">Cerrar</button>
     </div>
   </dialog>
