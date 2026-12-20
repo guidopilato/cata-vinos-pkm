@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0",
+  "fields": {
+    "id": "string",
+    "estado": "wishlist | catado",
+    "tipo_vino": "tinto | blanco | espumoso | desconocido",
+    "fecha_registro": "ISO-8601",
+    "lugar": "string",
+    "etiqueta": "string",
+    "bodega": "string",
+    "anada": "number | null",
+    "recomendado_por": "string",
+    "visto_en": "string",
+    "tags_rapidas": ["string"],
+    "maridaje_con": "string",
+    "maridaje_puntaje": "number | null",
+    "nota_flash": "string",
+    "ficha_enof": "object",
+    "origen_datos": "manual | ocr | cache_grupo | llm"
+  }
+}
