@@ -3,79 +3,128 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cata & Memoria</title>
+  <title>Cata &amp; Memoria</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="app">
-    <h1>Cata &amp; Memoria</h1>
+    <div class="topbar">
+      <h1>Cata &amp; Memoria</h1>
+      <div class="row-inline">
+        <label style="display:flex;align-items:center;gap:6px;margin:0">
+          Usuario cava
+          <input id="usuario-cava" value="Guido" style="width:110px;padding:6px 8px" />
+        </label>
+      </div>
+    </div>
 
     <form id="form-cata">
-      <label>Estado
-        <select name="estado">
-          <option value="wishlist">Vi y quiero tomar</option>
-          <option value="catado">Ya lo probé</option>
-        </select>
-      </label>
+      <div class="grid-2">
+        <label>Estado
+          <select name="estado">
+            <option value="wishlist">Vi y quiero tomar</option>
+            <option value="cava">En mi cava</option>
+            <option value="catado">Ya lo probé</option>
+          </select>
+        </label>
 
-      <label>Tipo de vino
-        <select name="tipo_vino">
-          <option value="tinto">Tinto</option>
-          <option value="blanco">Blanco</option>
-          <option value="espumoso">Espumoso</option>
-        </select>
-      </label>
+        <label>Estilo / Tipo de vino
+          <select name="tipo_vino">
+            <option value="tinto">Tinto</option>
+            <option value="blanco">Blanco</option>
+            <option value="espumoso">Espumoso</option>
+            <option value="rosado">Rosado</option>
+            <option value="naranjo">Naranjo</option>
+            <option value="fortificado">Fortificado / Generoso</option>
+          </select>
+        </label>
+      </div>
 
-      <label>Etiqueta / Nombre
-        <input name="etiqueta" placeholder="Ej. Malbec Reserva" />
-      </label>
+      <div class="grid-2">
+        <label>Etiqueta / Nombre
+          <input name="etiqueta" placeholder="Ej. Gran Enemigo / Corte Único" />
+        </label>
+        <label>Bodega
+          <input name="bodega" />
+        </label>
+      </div>
 
-      <label>Bodega
-        <input name="bodega" />
-      </label>
+      <div class="grid-2">
+        <label>Añada
+          <input name="anada" type="number" min="1900" max="2030" placeholder="2021" />
+        </label>
+        <label>Lugar (donde se probó, vio o guarda)
+          <input name="lugar" placeholder="Vinoteca, cava, restaurante..." />
+        </label>
+      </div>
 
-      <label>Lugar (donde se probó o se vio)
-        <input name="lugar" />
+      <label class="row-inline">
+        <input type="checkbox" name="es_blend" />
+        <span>Es blend / corte (seleccionar cepas AR)</span>
+      </label>
+      <div id="cepas-chips" class="cepas-box"></div>
+      <input name="cepas_extra" placeholder="Otras cepas o % (ej. Malbec 70%, Cab. Franc 30%)" />
+
+      <label>Foto de etiqueta (se comprime al guardar)
+        <input id="input-foto" type="file" accept="image/*" capture="environment" />
       </label>
 
       <div id="bloque-wishlist">
-        <label>Recomendado por
-          <input name="recomendado_por" />
-        </label>
-        <label>Visto en
-          <input name="visto_en" />
-        </label>
-        <label>Tags rápidas (separadas por coma)
-          <input name="tags_rapidas" placeholder="BBB, para guardar" />
-        </label>
+        <div class="grid-2">
+          <label>Recomendado por <input name="recomendado_por" /></label>
+          <label>Visto en <input name="visto_en" /></label>
+        </div>
+        <label>Tags rápidas <input name="tags_rapidas" placeholder="BBB, para guardar, regalo" /></label>
       </div>
 
-      <div id="bloque-catado">
-        <label>Maridaje con
-          <input name="maridaje_con" />
-        </label>
-        <label>Puntuación maridaje (1–10)
-          <input name="maridaje_puntaje" type="number" min="1" max="10" />
-        </label>
+      <div id="bloque-cava" style="display:none">
+        <div class="grid-2">
+          <label>Botellas en cava <input name="cantidad_cava" type="number" min="1" value="1" /></label>
+          <label>Temp. objetivo (°C) <input name="temp_cava" type="number" step="0.5" placeholder="14" /></label>
+        </div>
       </div>
+
+      <div id="bloque-catado" style="display:none">
+        <div class="grid-2">
+          <label>Maridaje con <input name="maridaje_con" /></label>
+          <label>Puntuación maridaje (1–10) <input name="maridaje_puntaje" type="number" min="1" max="10" /></label>
+        </div>
+      </div>
+
+      <details id="ficha-enof">
+        <summary>Ficha técnica ENOF (opcional, según estilo)</summary>
+        <div id="enof-campos" class="grid-2" style="margin-top:10px"></div>
+      </details>
 
       <label>Observaciones / Nota flash
-        <textarea name="nota_flash" rows="3"></textarea>
+        <textarea name="nota_flash" rows="2"></textarea>
       </label>
 
-      <button type="submit">Guardar registro</button>
+      <div class="row-inline">
+        <label class="row-inline" style="margin:0">
+          <input type="checkbox" name="favorito" />
+          <span>Marcar como favorito (★)</span>
+        </label>
+        <button type="submit">Guardar registro</button>
+      </div>
     </form>
 
-    <section class="acciones">
-      <button id="btn-export-json" type="button">Exportar JSON</button>
-      <button id="btn-export-md" type="button">Exportar Markdown (.md)</button>
+    <div class="tabs">
+      <button class="tab active" data-tab="posters" type="button">Pósters (grilla)</button>
+      <button class="tab" data-tab="diary" type="button">Diario</button>
+      <button class="tab" data-tab="cava" type="button">Mi cava</button>
+      <button class="tab" data-tab="wishlist" type="button">Wishlist</button>
+      <button class="tab sec" id="btn-export-json" type="button">Exportar JSON</button>
+      <button class="tab sec" id="btn-export-md" type="button">Exportar .md</button>
+    </div>
+
+    <section id="sec-favs">
+      <h2 style="margin:0 0 8px;font-size:1rem">Favoritos</h2>
+      <div id="fav-grid" class="fav-strip"></div>
     </section>
 
-    <section>
-      <h2>Registros (<span id="count">0</span>)</h2>
-      <ul id="lista"></ul>
-    </section>
+    <section id="sec-vista"></section>
   </main>
 
   <script src="app.js"></script>
