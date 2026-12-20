@@ -1,0 +1,13 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #141210; color: #f3efe6; }
+.app { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+form { display: grid; gap: 10px; }
+label { display: grid; gap: 4px; font-size: 0.9rem; }
+input, select, textarea, button {
+  padding: 10px; border-radius: 8px; border: 1px solid #3a342e;
+  background: #1f1b18; color: #f3efe6; font: inherit;
+}
+button { background: #5c1d2e; border: none; font-weight: 600; cursor: pointer; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+li { background: #1f1b18; padding: 12px; border-radius: 8px; border: 1px solid #2e2924; }
