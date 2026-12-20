@@ -1,0 +1,9 @@
+{
+  "name": "Cata & Memoria",
+  "short_name": "CataPKM",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#141210",
+  "theme_color": "#5c1d2e",
+  "icons": []
+}
