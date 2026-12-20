@@ -57,20 +57,34 @@ const form = document.getElementById("form-cata");
 const userInput = document.getElementById("usuario-cava");
 const chipsBox = document.getElementById("cepas-chips");
 const enofBox = document.getElementById("enof-campos");
-const fotoInput = document.getElementById("input-foto");
+const fotoFrenteInput = document.getElementById("input-foto-frente");
+const fotoDorsoInput = document.getElementById("input-foto-dorso");
+const estadoFotoFrente = document.getElementById("estado-foto-frente");
+const estadoFotoDorso = document.getElementById("estado-foto-dorso");
 const secVista = document.getElementById("sec-vista");
 const dlg = document.getElementById("dlg-detalle");
 const dlgContenido = document.getElementById("dlg-contenido");
+const dlgEditar = document.getElementById("dlg-editar");
+const editBanner = document.getElementById("edit-banner");
+const btnGuardar = document.getElementById("btn-guardar");
+const btnCancelarEdicion = document.getElementById("btn-cancelar-edicion");
 
 let cepasSeleccionadas = new Set();
-let fotoComprimida = "";
+let fotoFrenteData = "";
+let fotoDorsoData = "";
+let editandoId = null;
+let detalleId = null;
 let tabActual = "posters";
+let vistaPorDia = { cava: true, wishlist: true };
 
 userInput.value = localStorage.getItem(USER_KEY) || "Guido";
 userInput.addEventListener("change", () => localStorage.setItem(USER_KEY, userInput.value.trim() || "Guido"));
 
 function leer() { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
 function guardar(items) { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+
+function obtenerFotoFrente(r) { return r.foto_frente_data || r.foto_data || ""; }
+function obtenerFotoDorso(r) { return r.foto_dorso_data || ""; }
 
 function copasTexto(val) {
   if (val === null || val === undefined || val === "") return "";
@@ -100,9 +114,23 @@ function comprimirImagen(file, maxW = 800, quality = 0.72) {
   });
 }
 
-fotoInput.addEventListener("change", async () => {
-  const f = fotoInput.files?.[0];
-  fotoComprimida = f ? await comprimirImagen(f) : "";
+function actualizarLabelsFotos() {
+  estadoFotoFrente.textContent = fotoFrenteData ? "Frente cargada" : "";
+  estadoFotoDorso.textContent = fotoDorsoData ? "Dorso cargado" : "";
+}
+
+fotoFrenteInput.addEventListener("change", async () => {
+  const f = fotoFrenteInput.files?.[0];
+  if (!f) return;
+  fotoFrenteData = await comprimirImagen(f);
+  actualizarLabelsFotos();
+});
+
+fotoDorsoInput.addEventListener("change", async () => {
+  const f = fotoDorsoInput.files?.[0];
+  if (!f) return;
+  fotoDorsoData = await comprimirImagen(f);
+  actualizarLabelsFotos();
 });
 
 function renderChips() {
@@ -118,14 +146,14 @@ function renderChips() {
   });
 }
 
-function renderEnof() {
+function renderEnof(valores = {}) {
   const estilo = form.tipo_vino.value;
   const defs = ENOF_SELECTS[estilo] || [];
   enofBox.innerHTML = defs.map(([k, label, opts]) => `
     <label>${label}
       <select name="enof_${k}">
         <option value="">— Sin seleccionar —</option>
-        ${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}
+        ${opts.map((o) => `<option value="${o}" ${valores[k] === o ? "selected" : ""}>${o}</option>`).join("")}
       </select>
     </label>`).join("");
 }
@@ -137,8 +165,24 @@ function syncBloques() {
   document.getElementById("bloque-catado").style.display = est === "catado" ? "grid" : "none";
 }
 
+function limpiarEdicion() {
+  editandoId = null;
+  fotoFrenteData = "";
+  fotoDorsoData = "";
+  cepasSeleccionadas.clear();
+  form.reset();
+  editBanner.style.display = "none";
+  btnGuardar.textContent = "Guardar registro";
+  btnCancelarEdicion.style.display = "none";
+  actualizarLabelsFotos();
+  renderChips();
+  syncBloques();
+  renderEnof();
+}
+
+btnCancelarEdicion.addEventListener("click", limpiarEdicion);
 form.estado.addEventListener("change", syncBloques);
-form.tipo_vino.addEventListener("change", renderEnof);
+form.tipo_vino.addEventListener("change", () => renderEnof());
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -151,12 +195,17 @@ form.addEventListener("submit", (e) => {
     if (val) ficha_enof[k] = val;
   });
 
+  const items = leer();
+  const previo = editandoId ? items.find((x) => x.id === editandoId) : null;
   const estado = fd.get("estado");
+  const frenteFinal = fotoFrenteData || (previo ? obtenerFotoFrente(previo) : null) || null;
+  const dorsoFinal = fotoDorsoData || (previo ? obtenerFotoDorso(previo) : null) || null;
+
   const registro = {
-    id: crypto.randomUUID(),
-    fecha_registro: new Date().toISOString(),
+    id: editandoId || crypto.randomUUID(),
+    fecha_registro: previo?.fecha_registro || new Date().toISOString(),
     estado,
-    cava_dueno: estado === "cava" ? usuario : null,
+    cava_dueno: estado === "cava" ? (previo?.cava_dueno || usuario) : null,
     cantidad_cava: estado === "cava" ? Number(fd.get("cantidad_cava") || 1) : 0,
     temp_cava: fd.get("temp_cava") ? Number(fd.get("temp_cava")) : null,
     favorito: fd.get("favorito") === "on",
@@ -178,21 +227,62 @@ form.addEventListener("submit", (e) => {
     maridaje_puntaje: fd.get("maridaje_puntaje") ? Number(fd.get("maridaje_puntaje")) : null,
     nota_flash: (fd.get("nota_flash") || "").trim(),
     ficha_enof,
-    foto_data: fotoComprimida || null,
-    origen_datos: "manual"
+    foto_data: frenteFinal,
+    foto_frente_data: frenteFinal,
+    foto_dorso_data: dorsoFinal,
+    origen_datos: previo?.origen_datos || "manual"
   };
 
-  const items = leer();
-  items.unshift(registro);
-  guardar(items);
-  form.reset();
-  cepasSeleccionadas.clear();
-  fotoComprimida = "";
-  renderChips();
-  syncBloques();
-  renderEnof();
+  const actualizados = editandoId
+    ? items.map((r) => (r.id === editandoId ? registro : r))
+    : [registro, ...items];
+
+  guardar(actualizados);
+  limpiarEdicion();
   render();
 });
+
+window.editarRegistro = function (id) {
+  const r = leer().find((x) => x.id === id);
+  if (!r) return;
+  if (dlg.open) dlg.close();
+
+  editandoId = r.id;
+  form.estado.value = r.estado || "wishlist";
+  form.tipo_vino.value = r.tipo_vino || "tinto";
+  form.etiqueta.value = r.etiqueta || "";
+  form.bodega.value = r.bodega || "";
+  form.enologo.value = r.enologo || "";
+  form.origen.value = r.origen || "";
+  form.anada.value = r.anada || "";
+  form.lugar.value = r.lugar || "";
+  form.es_blend.checked = Boolean(r.es_blend);
+  form.cepas_extra.value = r.cepas_extra || "";
+  form.recomendado_por.value = r.recomendado_por || "";
+  form.visto_en.value = r.visto_en || "";
+  form.tags_rapidas.value = (r.tags_rapidas || []).join(", ");
+  form.cantidad_cava.value = r.cantidad_cava || 1;
+  form.temp_cava.value = r.temp_cava ?? "";
+  form.calificacion_copas.value = r.calificacion_copas ?? "";
+  form.maridaje_con.value = r.maridaje_con || "";
+  form.maridaje_puntaje.value = r.maridaje_puntaje ?? "";
+  form.nota_flash.value = r.nota_flash || "";
+  form.favorito.checked = Boolean(r.favorito);
+
+  cepasSeleccionadas = new Set(r.cepas || []);
+  fotoFrenteData = obtenerFotoFrente(r);
+  fotoDorsoData = obtenerFotoDorso(r);
+  actualizarLabelsFotos();
+  renderChips();
+  syncBloques();
+  renderEnof(r.ficha_enof || {});
+
+  editBanner.style.display = "block";
+  editBanner.textContent = `Editando: ${r.etiqueta || "Sin etiqueta"}`;
+  btnGuardar.textContent = "Guardar cambios";
+  btnCancelarEdicion.style.display = "inline-block";
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 
 window.cambiarEstado = function (id, nuevoEstado) {
   const usuario = (userInput.value || "Guido").trim();
@@ -201,7 +291,7 @@ window.cambiarEstado = function (id, nuevoEstado) {
     return {
       ...r,
       estado: nuevoEstado,
-      cava_dueno: nuevoEstado === "cava" ? (r.cava_dueno || usuario) : r.cava_dueno
+      cava_dueno: nuevoEstado === "cava" ? (r.cava_dueno || usuario) : null
     };
   });
   guardar(items);
@@ -209,22 +299,29 @@ window.cambiarEstado = function (id, nuevoEstado) {
 };
 
 window.toggleFav = function (id) {
-  guardar(leer().map((r) => r.id === id ? { ...r, favorito: !r.favorito } : r));
+  guardar(leer().map((r) => (r.id === id ? { ...r, favorito: !r.favorito } : r)));
   render();
 };
 
 window.borrar = function (id) {
   guardar(leer().filter((r) => r.id !== id));
+  if (editandoId === id) limpiarEdicion();
   render();
 };
 
 window.verDetalle = function (id) {
   const r = leer().find((x) => x.id === id);
   if (!r) return;
+  detalleId = id;
+  const frente = obtenerFotoFrente(r);
+  const dorso = obtenerFotoDorso(r);
   const enofEntries = Object.entries(r.ficha_enof || {});
   dlgContenido.innerHTML = `
     <h2 style="margin:0 0 8px">${r.etiqueta || "Sin etiqueta"}</h2>
-    ${r.foto_data ? `<img src="${r.foto_data}" style="max-height:220px;border-radius:8px;display:block;margin-bottom:10px" />` : ""}
+    <div class="fotos-dlg">
+      ${frente ? `<img src="${frente}" alt="Frente" />` : ""}
+      ${dorso ? `<img src="${dorso}" alt="Dorso" />` : ""}
+    </div>
     <div class="kv">
       <strong>Estado:</strong><span>${r.estado}</span>
       <strong>Estilo:</strong><span>${r.tipo_vino}${r.es_blend ? " (blend)" : ""}</span>
@@ -245,6 +342,9 @@ window.verDetalle = function (id) {
   dlg.showModal();
 };
 
+dlgEditar.addEventListener("click", () => {
+  if (detalleId) window.editarRegistro(detalleId);
+});
 document.getElementById("dlg-cerrar").addEventListener("click", () => dlg.close());
 
 function etiquetaEstado(r) {
@@ -254,8 +354,9 @@ function etiquetaEstado(r) {
 }
 
 function cardPoster(r) {
-  const img = r.foto_data
-    ? `<img src="${r.foto_data}" alt="${r.etiqueta}" />`
+  const frente = obtenerFotoFrente(r);
+  const img = frente
+    ? `<img src="${frente}" alt="${r.etiqueta}" />`
     : `<div class="poster-placeholder">${r.etiqueta || "Sin etiqueta"}<br>${r.bodega || ""}</div>`;
   return `
     <article class="poster-card">
@@ -266,6 +367,7 @@ function cardPoster(r) {
         ${r.calificacion_copas ? `<span class="copas">${copasTexto(r.calificacion_copas)}</span>` : ""}
         <div class="actions">
           <button type="button" class="sec" onclick="verDetalle('${r.id}')">Ver</button>
+          <button type="button" class="sec" onclick="editarRegistro('${r.id}')">Editar</button>
           <button type="button" onclick="toggleFav('${r.id}')">${r.favorito ? "★" : "☆"}</button>
           <select aria-label="Estado" onchange="cambiarEstado('${r.id}', this.value)">
             <option value="wishlist" ${r.estado === "wishlist" ? "selected" : ""}>Pendiente</option>
@@ -278,45 +380,74 @@ function cardPoster(r) {
     </article>`;
 }
 
+function renderPorDia(items, titulo) {
+  const porDia = {};
+  items.forEach((r) => {
+    const dia = (r.fecha_registro || "").slice(0, 10) || "Sin fecha";
+    (porDia[dia] = porDia[dia] || []).push(r);
+  });
+  const grupos = Object.entries(porDia).sort((a, b) => b[0].localeCompare(a[0]));
+  if (!grupos.length) return `<p>Sin registros en ${titulo}.</p>`;
+  return grupos.map(([dia, arr]) => `
+    <div class="diary-group">
+      <h3>${dia}</h3>
+      ${arr.map((r) => {
+        const d = dia.slice(8, 10) || "-";
+        const frente = obtenerFotoFrente(r);
+        const thumb = frente ? `<img class="diary-thumb" src="${frente}" />` : `<div class="diary-thumb"></div>`;
+        return `
+          <div class="diary-row">
+            <strong>${d}</strong>
+            <div style="display:flex;gap:10px;align-items:center">
+              ${thumb}
+              <div>
+                <div><strong>${r.etiqueta || "Sin etiqueta"}</strong> ${r.favorito ? "★" : ""}</div>
+                <small>${r.tipo_vino} · ${etiquetaEstado(r)} · ${r.origen || r.lugar || ""}</small>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="copas">${copasTexto(r.calificacion_copas)}</div>
+              <div class="actions" style="justify-content:flex-end">
+                <button type="button" class="sec" onclick="verDetalle('${r.id}')">Ver</button>
+                <button type="button" class="sec" onclick="editarRegistro('${r.id}')">Editar</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("")}
+    </div>`).join("");
+}
+
+window.toggleVistaDia = function (seccion) {
+  vistaPorDia[seccion] = !vistaPorDia[seccion];
+  render();
+};
+
 function render() {
   const items = leer();
-  let filtrados = items;
-  if (tabActual === "favoritos") filtrados = items.filter((r) => r.favorito);
-  if (tabActual === "cava") filtrados = items.filter((r) => r.estado === "cava");
-  if (tabActual === "wishlist") filtrados = items.filter((r) => r.estado === "wishlist");
 
   if (tabActual === "diary") {
-    const porMes = {};
-    items.forEach((r) => {
-      const mes = (r.fecha_registro || "").slice(0, 7) || "Sin fecha";
-      (porMes[mes] = porMes[mes] || []).push(r);
-    });
-    secVista.innerHTML = Object.entries(porMes).map(([mes, arr]) => `
-      <div class="diary-group">
-        <h3>${mes}</h3>
-        ${arr.map((r) => {
-          const d = new Date(r.fecha_registro).getDate() || "-";
-          const thumb = r.foto_data ? `<img class="diary-thumb" src="${r.foto_data}" />` : `<div class="diary-thumb"></div>`;
-          return `
-            <div class="diary-row">
-              <strong>${d}</strong>
-              <div style="display:flex;gap:10px;align-items:center">
-                ${thumb}
-                <div>
-                  <div><strong>${r.etiqueta || "Sin etiqueta"}</strong> ${r.favorito ? "★" : ""}</div>
-                  <small>${r.tipo_vino} · ${etiquetaEstado(r)} · ${r.origen || r.lugar || ""}</small>
-                </div>
-              </div>
-              <div style="text-align:right">
-                <div class="copas">${copasTexto(r.calificacion_copas)}</div>
-                <button type="button" class="sec" style="padding:4px 7px;font-size:0.75rem" onclick="verDetalle('${r.id}')">Ver</button>
-              </div>
-            </div>`;
-        }).join("")}
-      </div>`).join("") || "<p>Sin registros.</p>";
+    const catados = items.filter((r) => r.estado === "catado");
+    secVista.innerHTML = renderPorDia(catados, "Diario (descorchados)");
     return;
   }
 
+  if (tabActual === "cava" || tabActual === "wishlist") {
+    const filtrados = items.filter((r) => r.estado === tabActual);
+    const label = tabActual === "cava" ? "Mi cava" : "Pendientes";
+    const esDia = vistaPorDia[tabActual];
+    secVista.innerHTML = `
+      <div class="subbar">
+        <strong>${label} (${filtrados.length})</strong>
+        <button type="button" class="sec" onclick="toggleVistaDia('${tabActual}')">
+          ${esDia ? "Ver como grilla" : "Ver por día"}
+        </button>
+      </div>
+      ${esDia ? renderPorDia(filtrados, label) : `<div class="poster-grid">${filtrados.map(cardPoster).join("") || `<p>Nada en ${label}.</p>`}</div>`}
+    `;
+    return;
+  }
+
+  const filtrados = tabActual === "favoritos" ? items.filter((r) => r.favorito) : items;
   secVista.innerHTML = `<div class="poster-grid">${filtrados.map(cardPoster).join("") || "<p>Sin registros en esta sección.</p>"}</div>`;
 }
 
@@ -369,6 +500,7 @@ document.getElementById("btn-export-md").addEventListener("click", () => {
     `origen: "${(r.origen || "").replace(/"/g, '\\"')}"`,
     `calificacion_copas: ${r.calificacion_copas ?? "null"}`,
     `maridaje_puntaje: ${r.maridaje_puntaje ?? "null"}`,
+    `tiene_foto_dorso: ${Boolean(obtenerFotoDorso(r))}`,
     "---",
     r.nota_flash || ""
   ].join("\n")).join("\n\n");
