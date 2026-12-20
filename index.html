@@ -11,19 +11,17 @@
   <main class="app">
     <div class="topbar">
       <h1>Cata &amp; Memoria</h1>
-      <div class="row-inline">
-        <label style="display:flex;align-items:center;gap:6px;margin:0">
-          Usuario cava
-          <input id="usuario-cava" value="Guido" style="width:110px;padding:6px 8px" />
-        </label>
-      </div>
+      <label class="row-inline" style="margin:0">
+        Usuario cava
+        <input id="usuario-cava" value="Guido" style="width:110px;padding:6px 8px" />
+      </label>
     </div>
 
     <form id="form-cata">
       <div class="grid-2">
         <label>Estado
           <select name="estado">
-            <option value="wishlist">Vi y quiero tomar</option>
+            <option value="wishlist">Pendientes (vi y quiero tomar)</option>
             <option value="cava">En mi cava</option>
             <option value="catado">Ya lo probé</option>
           </select>
@@ -42,21 +40,30 @@
       </div>
 
       <div class="grid-2">
-        <label>Etiqueta / Nombre
-          <input name="etiqueta" placeholder="Ej. Gran Enemigo / Corte Único" />
-        </label>
-        <label>Bodega
-          <input name="bodega" />
+        <label>Etiqueta / Nombre <input name="etiqueta" placeholder="Ej. Domados Malbec" /></label>
+        <label>Bodega <input name="bodega" /></label>
+      </div>
+
+      <div class="grid-2">
+        <label>Enólogo/a <input name="enologo" placeholder="Opcional" /></label>
+        <label>Origen (región / provincia)
+          <input name="origen" list="origenes-ar" placeholder="Mendoza, La Rioja..." />
+          <datalist id="origenes-ar">
+            <option value="Mendoza"></option>
+            <option value="Valle de Uco, Mendoza"></option>
+            <option value="Luján de Cuyo, Mendoza"></option>
+            <option value="San Juan"></option>
+            <option value="La Rioja"></option>
+            <option value="Salta / Cafayate"></option>
+            <option value="Patagonia / Río Negro"></option>
+            <option value="Córdoba"></option>
+          </datalist>
         </label>
       </div>
 
       <div class="grid-2">
-        <label>Añada
-          <input name="anada" type="number" min="1900" max="2030" placeholder="2021" />
-        </label>
-        <label>Lugar (donde se probó, vio o guarda)
-          <input name="lugar" placeholder="Vinoteca, cava, restaurante..." />
-        </label>
+        <label>Añada <input name="anada" type="number" min="1900" max="2030" placeholder="2022" /></label>
+        <label>Lugar <input name="lugar" placeholder="Vinoteca, cava, restaurante..." /></label>
       </div>
 
       <label class="row-inline">
@@ -66,7 +73,7 @@
       <div id="cepas-chips" class="cepas-box"></div>
       <input name="cepas_extra" placeholder="Otras cepas o % (ej. Malbec 70%, Cab. Franc 30%)" />
 
-      <label>Foto de etiqueta (se comprime al guardar)
+      <label>Foto de etiqueta (comprimida al guardar)
         <input id="input-foto" type="file" accept="image/*" capture="environment" />
       </label>
 
@@ -87,45 +94,60 @@
 
       <div id="bloque-catado" style="display:none">
         <div class="grid-2">
+          <label>Calificación (copas 1–5, paso 0.5)
+            <select name="calificacion_copas">
+              <option value="">Sin calificar</option>
+              <option value="1">1.0</option><option value="1.5">1.5</option>
+              <option value="2">2.0</option><option value="2.5">2.5</option>
+              <option value="3">3.0</option><option value="3.5">3.5</option>
+              <option value="4">4.0</option><option value="4.5">4.5</option>
+              <option value="5">5.0</option>
+            </select>
+          </label>
           <label>Maridaje con <input name="maridaje_con" /></label>
-          <label>Puntuación maridaje (1–10) <input name="maridaje_puntaje" type="number" min="1" max="10" /></label>
         </div>
+        <label>Puntuación maridaje (1–10) <input name="maridaje_puntaje" type="number" min="1" max="10" /></label>
       </div>
 
       <details id="ficha-enof">
-        <summary>Ficha técnica ENOF (opcional, según estilo)</summary>
+        <summary>Ficha técnica ENOF (desplegables según estilo)</summary>
         <div id="enof-campos" class="grid-2" style="margin-top:10px"></div>
       </details>
 
-      <label>Observaciones / Nota flash
-        <textarea name="nota_flash" rows="2"></textarea>
-      </label>
+      <label>Observaciones / Nota flash <textarea name="nota_flash" rows="2"></textarea></label>
 
       <div class="row-inline">
         <label class="row-inline" style="margin:0">
           <input type="checkbox" name="favorito" />
-          <span>Marcar como favorito (★)</span>
+          <span>Favorito (★)</span>
         </label>
         <button type="submit">Guardar registro</button>
       </div>
     </form>
 
     <div class="tabs">
-      <button class="tab active" data-tab="posters" type="button">Pósters (grilla)</button>
+      <button class="tab active" data-tab="posters" type="button">Grilla General</button>
       <button class="tab" data-tab="diary" type="button">Diario</button>
+      <button class="tab" data-tab="favoritos" type="button">Favoritos</button>
       <button class="tab" data-tab="cava" type="button">Mi cava</button>
-      <button class="tab" data-tab="wishlist" type="button">Wishlist</button>
+      <button class="tab" data-tab="wishlist" type="button">Pendientes</button>
       <button class="tab sec" id="btn-export-json" type="button">Exportar JSON</button>
       <button class="tab sec" id="btn-export-md" type="button">Exportar .md</button>
+      <label class="tab sec" style="margin:0;cursor:pointer">
+        Importar JSON
+        <input id="input-import-json" type="file" accept="application/json,.json" hidden />
+      </label>
     </div>
-
-    <section id="sec-favs">
-      <h2 style="margin:0 0 8px;font-size:1rem">Favoritos</h2>
-      <div id="fav-grid" class="fav-strip"></div>
-    </section>
 
     <section id="sec-vista"></section>
   </main>
+
+  <dialog id="dlg-detalle">
+    <div id="dlg-contenido"></div>
+    <div class="actions" style="margin-top:12px">
+      <button type="button" class="sec" id="dlg-cerrar">Cerrar</button>
+    </div>
+  </dialog>
 
   <script src="app.js"></script>
 </body>
