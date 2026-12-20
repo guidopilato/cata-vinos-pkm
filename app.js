@@ -61,9 +61,12 @@ const fotoFrenteInput = document.getElementById("input-foto-frente");
 const fotoDorsoInput = document.getElementById("input-foto-dorso");
 const estadoFotoFrente = document.getElementById("estado-foto-frente");
 const estadoFotoDorso = document.getElementById("estado-foto-dorso");
+const camPanel = document.getElementById("cam-panel");
+const camVideo = document.getElementById("cam-video");
 const secVista = document.getElementById("sec-vista");
 const dlg = document.getElementById("dlg-detalle");
 const dlgContenido = document.getElementById("dlg-contenido");
+const dlgPos = document.getElementById("dlg-pos");
 const dlgEditar = document.getElementById("dlg-editar");
 const editBanner = document.getElementById("edit-banner");
 const btnGuardar = document.getElementById("btn-guardar");
@@ -72,13 +75,19 @@ const btnCancelarEdicion = document.getElementById("btn-cancelar-edicion");
 let cepasSeleccionadas = new Set();
 let fotoFrenteData = "";
 let fotoDorsoData = "";
+let camDestino = "frente";
+let camStream = null;
 let editandoId = null;
-let detalleId = null;
+let listaNavegacionIds = [];
+let detalleIdx = -1;
 let tabActual = "posters";
 let vistaPorDia = { cava: true, wishlist: true };
 
 userInput.value = localStorage.getItem(USER_KEY) || "Guido";
 userInput.addEventListener("change", () => localStorage.setItem(USER_KEY, userInput.value.trim() || "Guido"));
+
+function hoyISO() { return new Date().toISOString().slice(0, 10); }
+function fechaDeRegistro(r) { return r.fecha_evento || (r.fecha_registro || "").slice(0, 10) || hoyISO(); }
 
 function leer() { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
 function guardar(items) { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
@@ -95,21 +104,25 @@ function copasTexto(val) {
   return `${"🍷".repeat(enteras)}${media} (${n}/5)`;
 }
 
-function comprimirImagen(file, maxW = 800, quality = 0.72) {
+function comprimirDataUrl(dataUrl, maxW = 800, quality = 0.72) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.src = dataUrl;
+  });
+}
+
+function comprimirImagen(file) {
   return new Promise((resolve) => {
     const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.src = reader.result;
-    };
+    reader.onload = () => resolve(comprimirDataUrl(reader.result));
     reader.readAsDataURL(file);
   });
 }
@@ -132,6 +145,45 @@ fotoDorsoInput.addEventListener("change", async () => {
   fotoDorsoData = await comprimirImagen(f);
   actualizarLabelsFotos();
 });
+
+function cerrarCamara() {
+  if (camStream) {
+    camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+  }
+  camPanel.style.display = "none";
+}
+
+document.querySelectorAll("button[data-cam]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    camDestino = btn.dataset.cam;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert("Este navegador no soporta cámara en vivo; usá el selector de archivo.");
+      return;
+    }
+    try {
+      cerrarCamara();
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+      camVideo.srcObject = camStream;
+      camPanel.style.display = "grid";
+    } catch {
+      alert("No se pudo abrir la cámara. Revisá permisos o elegí desde galería.");
+    }
+  });
+});
+
+document.getElementById("btn-capturar").addEventListener("click", async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = camVideo.videoWidth || 800;
+  canvas.height = camVideo.videoHeight || 600;
+  canvas.getContext("2d").drawImage(camVideo, 0, 0, canvas.width, canvas.height);
+  const comprimida = await comprimirDataUrl(canvas.toDataURL("image/jpeg", 0.85));
+  if (camDestino === "dorso") fotoDorsoData = comprimida;
+  else fotoFrenteData = comprimida;
+  actualizarLabelsFotos();
+  cerrarCamara();
+});
+document.getElementById("btn-cerrar-cam").addEventListener("click", cerrarCamara);
 
 function renderChips() {
   chipsBox.innerHTML = CEPAS_AR.map((c) =>
@@ -166,11 +218,13 @@ function syncBloques() {
 }
 
 function limpiarEdicion() {
+  cerrarCamara();
   editandoId = null;
   fotoFrenteData = "";
   fotoDorsoData = "";
   cepasSeleccionadas.clear();
   form.reset();
+  form.fecha_evento.value = hoyISO();
   editBanner.style.display = "none";
   btnGuardar.textContent = "Guardar registro";
   btnCancelarEdicion.style.display = "none";
@@ -200,10 +254,12 @@ form.addEventListener("submit", (e) => {
   const estado = fd.get("estado");
   const frenteFinal = fotoFrenteData || (previo ? obtenerFotoFrente(previo) : null) || null;
   const dorsoFinal = fotoDorsoData || (previo ? obtenerFotoDorso(previo) : null) || null;
+  const fechaEvento = fd.get("fecha_evento") || hoyISO();
 
   const registro = {
     id: editandoId || crypto.randomUUID(),
     fecha_registro: previo?.fecha_registro || new Date().toISOString(),
+    fecha_evento: fechaEvento,
     estado,
     cava_dueno: estado === "cava" ? (previo?.cava_dueno || usuario) : null,
     cantidad_cava: estado === "cava" ? Number(fd.get("cantidad_cava") || 1) : 0,
@@ -223,6 +279,7 @@ form.addEventListener("submit", (e) => {
     visto_en: (fd.get("visto_en") || "").trim(),
     tags_rapidas: String(fd.get("tags_rapidas") || "").split(",").map((s) => s.trim()).filter(Boolean),
     calificacion_copas: fd.get("calificacion_copas") ? Number(fd.get("calificacion_copas")) : null,
+    compartido_con: (fd.get("compartido_con") || "").trim(),
     maridaje_con: (fd.get("maridaje_con") || "").trim(),
     maridaje_puntaje: fd.get("maridaje_puntaje") ? Number(fd.get("maridaje_puntaje")) : null,
     nota_flash: (fd.get("nota_flash") || "").trim(),
@@ -249,6 +306,7 @@ window.editarRegistro = function (id) {
 
   editandoId = r.id;
   form.estado.value = r.estado || "wishlist";
+  form.fecha_evento.value = fechaDeRegistro(r);
   form.tipo_vino.value = r.tipo_vino || "tinto";
   form.etiqueta.value = r.etiqueta || "";
   form.bodega.value = r.bodega || "";
@@ -264,6 +322,7 @@ window.editarRegistro = function (id) {
   form.cantidad_cava.value = r.cantidad_cava || 1;
   form.temp_cava.value = r.temp_cava ?? "";
   form.calificacion_copas.value = r.calificacion_copas ?? "";
+  form.compartido_con.value = r.compartido_con || "";
   form.maridaje_con.value = r.maridaje_con || "";
   form.maridaje_puntaje.value = r.maridaje_puntaje ?? "";
   form.nota_flash.value = r.nota_flash || "";
@@ -286,14 +345,9 @@ window.editarRegistro = function (id) {
 
 window.cambiarEstado = function (id, nuevoEstado) {
   const usuario = (userInput.value || "Guido").trim();
-  const items = leer().map((r) => {
-    if (r.id !== id) return r;
-    return {
-      ...r,
-      estado: nuevoEstado,
-      cava_dueno: nuevoEstado === "cava" ? (r.cava_dueno || usuario) : null
-    };
-  });
+  const items = leer().map((r) => (r.id === id
+    ? { ...r, estado: nuevoEstado, cava_dueno: nuevoEstado === "cava" ? (r.cava_dueno || usuario) : null }
+    : r));
   guardar(items);
   render();
 };
@@ -309,13 +363,15 @@ window.borrar = function (id) {
   render();
 };
 
-window.verDetalle = function (id) {
-  const r = leer().find((x) => x.id === id);
+function renderDetalleActual() {
+  const itemsMap = new Map(leer().map((x) => [x.id, x]));
+  const id = listaNavegacionIds[detalleIdx];
+  const r = itemsMap.get(id);
   if (!r) return;
-  detalleId = id;
   const frente = obtenerFotoFrente(r);
   const dorso = obtenerFotoDorso(r);
   const enofEntries = Object.entries(r.ficha_enof || {});
+  dlgPos.textContent = `${detalleIdx + 1} / ${listaNavegacionIds.length}`;
   dlgContenido.innerHTML = `
     <h2 style="margin:0 0 8px">${r.etiqueta || "Sin etiqueta"}</h2>
     <div class="fotos-dlg">
@@ -323,6 +379,7 @@ window.verDetalle = function (id) {
       ${dorso ? `<img src="${dorso}" alt="Dorso" />` : ""}
     </div>
     <div class="kv">
+      <strong>Fecha:</strong><span>${fechaDeRegistro(r)}</span>
       <strong>Estado:</strong><span>${r.estado}</span>
       <strong>Estilo:</strong><span>${r.tipo_vino}${r.es_blend ? " (blend)" : ""}</span>
       <strong>Bodega:</strong><span>${r.bodega || "—"}</span>
@@ -331,6 +388,7 @@ window.verDetalle = function (id) {
       <strong>Añada:</strong><span>${r.anada || "—"}</span>
       <strong>Cepas:</strong><span>${[...(r.cepas || []), r.cepas_extra].filter(Boolean).join(", ") || "—"}</span>
       <strong>Lugar:</strong><span>${r.lugar || "—"}</span>
+      <strong>Compartido con:</strong><span>${r.compartido_con || "—"}</span>
       <strong>Calificación:</strong><span>${copasTexto(r.calificacion_copas) || "—"}</span>
       <strong>Maridaje:</strong><span>${r.maridaje_con || "—"}${r.maridaje_puntaje ? ` (${r.maridaje_puntaje}/10)` : ""}</span>
       <strong>Cava de:</strong><span>${r.cava_dueno || "—"}</span>
@@ -339,13 +397,35 @@ window.verDetalle = function (id) {
     <strong>Ficha ENOF:</strong>
     <ul>${enofEntries.length ? enofEntries.map(([k, v]) => `<li>${k}: ${v}</li>`).join("") : "<li>Sin datos ENOF</li>"}</ul>
   `;
-  dlg.showModal();
+}
+
+window.verDetalle = function (id) {
+  if (!listaNavegacionIds.includes(id)) listaNavegacionIds = leer().map((x) => x.id);
+  detalleIdx = Math.max(0, listaNavegacionIds.indexOf(id));
+  renderDetalleActual();
+  if (!dlg.open) dlg.showModal();
 };
 
+function moverDetalle(delta) {
+  if (!listaNavegacionIds.length) return;
+  detalleIdx = (detalleIdx + delta + listaNavegacionIds.length) % listaNavegacionIds.length;
+  renderDetalleActual();
+}
+
+document.getElementById("dlg-prev").addEventListener("click", () => moverDetalle(-1));
+document.getElementById("dlg-next").addEventListener("click", () => moverDetalle(1));
 dlgEditar.addEventListener("click", () => {
-  if (detalleId) window.editarRegistro(detalleId);
+  const id = listaNavegacionIds[detalleIdx];
+  if (id) window.editarRegistro(id);
 });
 document.getElementById("dlg-cerrar").addEventListener("click", () => dlg.close());
+
+let touchStartX = 0;
+dlg.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+dlg.addEventListener("touchend", (e) => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 60) moverDetalle(dx < 0 ? 1 : -1);
+}, { passive: true });
 
 function etiquetaEstado(r) {
   if (r.estado === "wishlist") return "Pendiente";
@@ -356,8 +436,8 @@ function etiquetaEstado(r) {
 function cardPoster(r) {
   const frente = obtenerFotoFrente(r);
   const img = frente
-    ? `<img src="${frente}" alt="${r.etiqueta}" />`
-    : `<div class="poster-placeholder">${r.etiqueta || "Sin etiqueta"}<br>${r.bodega || ""}</div>`;
+    ? `<img src="${frente}" alt="${r.etiqueta}" onclick="verDetalle('${r.id}')" />`
+    : `<div class="poster-placeholder" onclick="verDetalle('${r.id}')">${r.etiqueta || "Sin etiqueta"}<br>${r.bodega || ""}</div>`;
   return `
     <article class="poster-card">
       ${img}
@@ -383,7 +463,7 @@ function cardPoster(r) {
 function renderPorDia(items, titulo) {
   const porDia = {};
   items.forEach((r) => {
-    const dia = (r.fecha_registro || "").slice(0, 10) || "Sin fecha";
+    const dia = fechaDeRegistro(r);
     (porDia[dia] = porDia[dia] || []).push(r);
   });
   const grupos = Object.entries(porDia).sort((a, b) => b[0].localeCompare(a[0]));
@@ -394,7 +474,9 @@ function renderPorDia(items, titulo) {
       ${arr.map((r) => {
         const d = dia.slice(8, 10) || "-";
         const frente = obtenerFotoFrente(r);
-        const thumb = frente ? `<img class="diary-thumb" src="${frente}" />` : `<div class="diary-thumb"></div>`;
+        const thumb = frente
+          ? `<img class="diary-thumb" src="${frente}" onclick="verDetalle('${r.id}')" />`
+          : `<div class="diary-thumb" onclick="verDetalle('${r.id}')"></div>`;
         return `
           <div class="diary-row">
             <strong>${d}</strong>
@@ -402,7 +484,7 @@ function renderPorDia(items, titulo) {
               ${thumb}
               <div>
                 <div><strong>${r.etiqueta || "Sin etiqueta"}</strong> ${r.favorito ? "★" : ""}</div>
-                <small>${r.tipo_vino} · ${etiquetaEstado(r)} · ${r.origen || r.lugar || ""}</small>
+                <small>${r.tipo_vino} · ${etiquetaEstado(r)} · ${r.origen || r.lugar || ""}${r.compartido_con ? ` · con ${r.compartido_con}` : ""}</small>
               </div>
             </div>
             <div style="text-align:right">
@@ -424,31 +506,35 @@ window.toggleVistaDia = function (seccion) {
 
 function render() {
   const items = leer();
+  let visibles = items;
 
   if (tabActual === "diary") {
-    const catados = items.filter((r) => r.estado === "catado");
-    secVista.innerHTML = renderPorDia(catados, "Diario (descorchados)");
+    visibles = items.filter((r) => r.estado === "catado");
+    listaNavegacionIds = visibles.map((r) => r.id);
+    secVista.innerHTML = renderPorDia(visibles, "Diario (descorchados)");
     return;
   }
 
   if (tabActual === "cava" || tabActual === "wishlist") {
-    const filtrados = items.filter((r) => r.estado === tabActual);
+    visibles = items.filter((r) => r.estado === tabActual);
+    listaNavegacionIds = visibles.map((r) => r.id);
     const label = tabActual === "cava" ? "Mi cava" : "Pendientes";
     const esDia = vistaPorDia[tabActual];
     secVista.innerHTML = `
       <div class="subbar">
-        <strong>${label} (${filtrados.length})</strong>
+        <strong>${label} (${visibles.length})</strong>
         <button type="button" class="sec" onclick="toggleVistaDia('${tabActual}')">
           ${esDia ? "Ver como grilla" : "Ver por día"}
         </button>
       </div>
-      ${esDia ? renderPorDia(filtrados, label) : `<div class="poster-grid">${filtrados.map(cardPoster).join("") || `<p>Nada en ${label}.</p>`}</div>`}
+      ${esDia ? renderPorDia(visibles, label) : `<div class="poster-grid">${visibles.map(cardPoster).join("") || `<p>Nada en ${label}.</p>`}</div>`}
     `;
     return;
   }
 
-  const filtrados = tabActual === "favoritos" ? items.filter((r) => r.favorito) : items;
-  secVista.innerHTML = `<div class="poster-grid">${filtrados.map(cardPoster).join("") || "<p>Sin registros en esta sección.</p>"}</div>`;
+  visibles = tabActual === "favoritos" ? items.filter((r) => r.favorito) : items;
+  listaNavegacionIds = visibles.map((r) => r.id);
+  secVista.innerHTML = `<div class="poster-grid">${visibles.map(cardPoster).join("") || "<p>Sin registros en esta sección.</p>"}</div>`;
 }
 
 document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
@@ -492,12 +578,14 @@ document.getElementById("btn-export-md").addEventListener("click", () => {
   const md = leer().map((r) => [
     "---",
     `id: "${r.id}"`,
+    `fecha_evento: "${fechaDeRegistro(r)}"`,
     `estado: "${r.estado}"`,
     `cava_dueno: "${r.cava_dueno || ""}"`,
     `favorito: ${r.favorito}`,
     `tipo_vino: "${r.tipo_vino}"`,
     `enologo: "${(r.enologo || "").replace(/"/g, '\\"')}"`,
     `origen: "${(r.origen || "").replace(/"/g, '\\"')}"`,
+    `compartido_con: "${(r.compartido_con || "").replace(/"/g, '\\"')}"`,
     `calificacion_copas: ${r.calificacion_copas ?? "null"}`,
     `maridaje_puntaje: ${r.maridaje_puntaje ?? "null"}`,
     `tiene_foto_dorso: ${Boolean(obtenerFotoDorso(r))}`,
@@ -507,6 +595,7 @@ document.getElementById("btn-export-md").addEventListener("click", () => {
   descargar("catas-memoria.md", md, "text/markdown");
 });
 
+form.fecha_evento.value = hoyISO();
 renderChips();
 syncBloques();
 renderEnof();
