@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cata & Memoria</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <h1>Cata &amp; Memoria</h1>
+
+    <form id="form-cata">
+      <label>Estado
+        <select name="estado">
+          <option value="wishlist">Vi y quiero tomar</option>
+          <option value="catado">Ya lo probé</option>
+        </select>
+      </label>
+
+      <label>Tipo de vino
+        <select name="tipo_vino">
+          <option value="tinto">Tinto</option>
+          <option value="blanco">Blanco</option>
+          <option value="espumoso">Espumoso</option>
+        </select>
+      </label>
+
+      <label>Etiqueta / Nombre
+        <input name="etiqueta" placeholder="Ej. Malbec Reserva" />
+      </label>
+
+      <label>Bodega
+        <input name="bodega" />
+      </label>
+
+      <label>Lugar (donde se probó o se vio)
+        <input name="lugar" />
+      </label>
+
+      <div id="bloque-wishlist">
+        <label>Recomendado por
+          <input name="recomendado_por" />
+        </label>
+        <label>Visto en
+          <input name="visto_en" />
+        </label>
+        <label>Tags rápidas (separadas por coma)
+          <input name="tags_rapidas" placeholder="BBB, para guardar" />
+        </label>
+      </div>
+
+      <div id="bloque-catado">
+        <label>Maridaje con
+          <input name="maridaje_con" />
+        </label>
+        <label>Puntuación maridaje (1–10)
+          <input name="maridaje_puntaje" type="number" min="1" max="10" />
+        </label>
+      </div>
+
+      <label>Observaciones / Nota flash
+        <textarea name="nota_flash" rows="3"></textarea>
+      </label>
+
+      <button type="submit">Guardar registro</button>
+    </form>
+
+    <section class="acciones">
+      <button id="btn-export-json" type="button">Exportar JSON</button>
+      <button id="btn-export-md" type="button">Exportar Markdown (.md)</button>
+    </section>
+
+    <section>
+      <h2>Registros (<span id="count">0</span>)</h2>
+      <ul id="lista"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
