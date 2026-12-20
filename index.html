@@ -105,10 +105,14 @@
       </div>
 
       <div id="cam-panel" class="cam-panel" style="display:none">
+        <div class="cam-header">
+          <span id="cam-titulo">Cámara</span>
+          <button type="button" class="sec" id="btn-cerrar-cam">Cerrar</button>
+        </div>
         <video id="cam-video" autoplay playsinline></video>
-        <div class="row-inline">
+        <div class="cam-actions">
           <button type="button" id="btn-capturar">Sacar foto</button>
-          <button type="button" class="sec" id="btn-cerrar-cam">Cerrar cámara</button>
+          <button type="button" class="sec" id="btn-cerrar-cam-2">Cancelar</button>
         </div>
       </div>
 
@@ -188,9 +192,12 @@
       <button type="button" class="sec" id="dlg-next">Siguiente →</button>
     </div>
     <div id="dlg-contenido"></div>
-    <div class="actions" style="margin-top:12px">
-      <button type="button" id="dlg-editar">Editar</button>
-      <button type="button" class="sec" id="dlg-cerrar">Cerrar</button>
+    <div class="dlg-footer">
+      <small style="color:#9e9487">Flechas ←/→ o deslizar para comparar</small>
+      <div class="actions" style="margin:0">
+        <button type="button" id="dlg-editar">Editar</button>
+        <button type="button" class="sec" id="dlg-cerrar">Cerrar</button>
+      </div>
     </div>
   </dialog>
 
